@@ -1,4 +1,4 @@
-# Tecnoze OS
+﻿# Tecnoze OS
 
 **Plataforma de automação, inteligência de mercado e operação para e-commerce.**
 
@@ -15,17 +15,17 @@ A Tecnoze 3D é uma operação enxuta em Salvador-BA com três impressoras (1 Ba
 ### 1. Sincronização de pedidos e catálogo (Shopee Open API)
 Leitura contínua de pedidos dos últimos 30 dias, status de envio, prazos e catálogo ativo integrado à Shopee Open API.
 
-![Painel de Pedidos 30d](docs/img/01_pedidos_30d.png)
+![Painel de Pedidos 30d](docs/img/06_pedidos_30d.png)
 
 ### 2. Radar de Oportunidades (Mineração + Viabilidade)
 Cruzamento de buscas orgânicas (Google Suggest BR + Autocomplete Shopee), seleção automática de máquina (priorizando A1 Mini 0.6 para giro/lote), estimativa de custo unitário e margem líquida antes de colocar o item em produção.
 
-![Radar de Oportunidades](docs/img/02_radar_oportunidades.png)
+![Radar de Oportunidades](docs/img/07_radar_oportunidades.png)
 
 ### 3. Leitura de relatórios `.xlsx` e gargalos
 Importação múltipla de planilhas do Seller Center com análise automatizada por IA para detectar oportunidades de lote/preço e alertas de gargalo (conversão zerada, rejeição alta e faixas de taxa desfavoráveis).
 
-![Prints e Relatórios Seller](docs/img/03_relatorios_seller.png)
+![Prints e Relatórios Seller](docs/img/08_relatorios_seller.png)
 
 ---
 
