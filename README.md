@@ -1,54 +1,31 @@
 # Tecnoze OS
 
-**O sistema operacional de uma loja de impressão 3D na Shopee.**
+**Plataforma de automação, inteligência de mercado e operação para e-commerce.**
 
-A Tecnoze 3D é uma operação enxuta em Salvador-BA: uma pessoa e três impressoras 3D. O Tecnoze OS existe para que essa pessoa gaste o tempo imprimindo, embalando e enviando. Pesquisa de demanda, cálculo de custo, texto de anúncio, publicação, preço, anúncios pagos e backup ficam com o sistema.
+A Tecnoze 3D é uma operação enxuta em Salvador-BA com três impressoras (1 Bambu Lab A1 Combo e 2 A1 Mini). O **Tecnoze OS** centraliza a pesquisa de demanda orgânica, leitura de relatórios do Seller Center, cálculo real de custo por placa/máquina, geração assistida de anúncios e acompanhamento de pedidos via API.
 
-> Este repositório é uma vitrine do projeto. O código de produção é privado. Aqui estão a arquitetura, os fluxos e as decisões por trás dele.
-
----
-
-## Em números
-
-| | |
-|---|---|
-| Motores de automação | **9** |
-| Tabelas no banco (PostgreSQL / Supabase) | **60** |
-| Migrations versionadas | **53** |
-| Tarefas agendadas rodando na VPS | **18** |
-| Casos de teste automatizados | **115** |
-| Telas no painel / rotas de API | **28 / 72** |
-| Banco, IA de texto e backup | **planos gratuitos** |
-
-Projeto iniciado em julho de 2026.
+> Este repositório é a vitrine técnica do projeto (arquitetura, fluxos e decisões). O código-fonte de produção e os dados da operação permanecem em repositório privado.
 
 ---
 
-## O painel, antes e agora
+## O painel em produção
 
-Nas capturas, valores em reais, margens e números de pedido aparecem ocultos (`R$ •••`). Os números do cadastro de exemplo são ilustrativos.
+*(Nas capturas, dados de compradores e valores financeiros sensíveis estão ocultos.)*
 
-**Primeira versão (julho de 2026):** oportunidades, contagem de anúncios e um termômetro de tendências.
+### 1. Sincronização de pedidos e catálogo (Shopee Open API)
+Leitura contínua de pedidos dos últimos 30 dias, status de envio, prazos e catálogo ativo integrado à Shopee Open API.
 
-![Primeira versão do painel](docs/img/00_painel_versao_inicial.png)
+![Painel de Pedidos 30d](docs/img/01_pedidos_30d.png)
 
-**Hoje:** visão da operação com dados sincronizados da Shopee, saúde da conta, avisos da plataforma e últimos pedidos.
+### 2. Radar de Oportunidades (Mineração + Viabilidade)
+Cruzamento de buscas orgânicas (Google Suggest BR + Autocomplete Shopee), seleção automática de máquina (priorizando A1 Mini 0.6 para giro/lote), estimativa de custo unitário e margem líquida antes de colocar o item em produção.
 
-![Painel atual](docs/img/01_painel_atual.png)
+![Radar de Oportunidades](docs/img/02_radar_oportunidades.png)
 
-**Lucro por anúncio:** preço atual lido da Shopee de hora em hora, ficha técnica (gramas e tempo de impressão), embalagem real, taxa e margem. O que fica abaixo de 30% aparece em amarelo.
+### 3. Leitura de relatórios `.xlsx` e gargalos
+Importação múltipla de planilhas do Seller Center com análise automatizada por IA para detectar oportunidades de lote/preço e alertas de gargalo (conversão zerada, rejeição alta e faixas de taxa desfavoráveis).
 
-![Lucro por anúncio](docs/img/02_lucro_por_anuncio.png)
-
-**Impressões por produto:** um ponto a cada relatório de 30 dias importado, com a data de cadastro de cada anúncio para ler a linha do tempo.
-
-![Impressões por produto](docs/img/03_impressoes_por_produto.png)
-
-**Cadastro manual:** a ficha é preenchida e o sistema calcula custo, taxa e lucro na hora. Quando o kit rende mais por peça, um aviso abre sozinho.
-
-![Aviso de kit no cadastro](docs/img/04_cadastro_popup_kit.png)
-
-![Cálculo de custo, taxa e lucro por opção](docs/img/05_cadastro_calculo.png)
+![Prints e Relatórios Seller](docs/img/03_relatorios_seller.png)
 
 ---
 
@@ -56,133 +33,83 @@ Nas capturas, valores em reais, margens e números de pedido aparecem ocultos (`
 
 ```mermaid
 flowchart LR
-    subgraph Shopee
-        API[Shopee Open API]
-        SC[Seller Centre<br/>relatórios e Assistente de Vendas]
+    subgraph Externo["APIs e Fontes Externas"]
+        API["Shopee Open API v2"]
+        GS["Google Suggest BR"]
+        SC["Seller Center (.xlsx / prints)"]
+        DR["Google Drive (fotos reais)"]
     end
 
-    subgraph VPS["VPS (Docker + cron)"]
-        M[9 motores<br/>Node.js e Python]
-        P[Painel Next.js]
-        B[Backup diário<br/>com trava de segredos]
+    subgraph Orquestracao["Automação e Workers"]
+        N8N["n8n (Workflows e Webhooks)"]
+        SCR["Scripts Python e Node.js"]
+        DK["Docker / VPS"]
     end
 
-    subgraph Dados
-        DB[(Supabase<br/>PostgreSQL)]
-        DR[Google Drive<br/>fotos reais]
+    subgraph App["Aplicação e Dados"]
+        NEXT["Painel Next.js + API Routes (Vercel)"]
+        AUTH["Middleware Auth + Sessão HttpOnly"]
+        DB["Supabase (PostgreSQL + RLS)"]
     end
 
-    subgraph IA
-        G[Gemini<br/>cota gratuita]
-        C[Claude]
+    subgraph IA["Camada de IA (LLMs)"]
+        GEM["Gemini (visão e texto)"]
+        CLD["Claude (contingência)"]
     end
 
-    API <--> M
-    SC -- "prints e planilhas" --> P
-    M <--> DB
-    P <--> DB
-    DR --> M
-    M --> G
-    M -. reserva .-> C
-    P --> G
-    B --> GH[GitHub privado<br/>código + banco cifrado]
+    API <--> SCR
+    API <--> N8N
+    GS --> NEXT
+    SC --> NEXT
+    DR --> NEXT
+    N8N <--> DB
+    SCR <--> DB
+    NEXT --> AUTH --> DB
+    NEXT --> GEM
+    N8N --> GEM
+    GEM -. fallback .-> CLD
 ```
 
 ---
 
-## Do "o que vender" ao anúncio no ar
+## Confiabilidade, logs e sustentação dos fluxos
 
-O fluxo que roda hoje, do sinal de demanda até o anúncio publicado e medido:
+Como a operação depende de integrações externas e chamadas a LLMs em produção, a arquitetura foi desenhada com foco em previsibilidade e rastreabilidade:
 
-```mermaid
-flowchart TD
-    A["Prints do Assistente de Vendas<br/>(palavras mais buscadas e em alta)"] -->|IA lê a imagem, humano confere| B[(termos de mercado)]
-    K["Volume de busca da Shopee<br/>(API)"] --> B
-    B --> C{"Motor de demanda<br/>7 nichos + filtros"}
-    C -->|descarta| X["marca de terceiros · objeto grande<br/>busca pelo aparelho · termo amplo"]
-    C -->|qualifica| D["Sugestões: o que procurar<br/>links para mais vendidos e STL"]
-    D --> E["Cadastro manual<br/>foto · .3mf · peso · tempo h:mm"]
-    E --> F["Custo real + taxa Shopee<br/>lucro por peça e por kit"]
-    F -->|kit rende mais por peça| POP["Pop-up: venda em kit"]
-    F --> G["IA escreve título e descrição<br/>com os termos reais da semana"]
-    G --> H["Humano revisa<br/>e marca vários"]
-    H --> I["Fila: publica 1 por hora<br/>categoria, variações, peso da embalagem"]
-    I --> J["Painel: lucro por anúncio<br/>impressões por produto"]
-    J --> T["Motor de teste<br/>21 dias + Ads com teto de R$ 10/dia"]
-    T -->|vendeu| ESC[escala]
-    T -->|não vendeu| ARQ[arquiva]
-```
+- **Validação estrita de saída (IA sem alucinação):** os modelos geram títulos, descrições e análises, mas peso, medidas, material e regras fiscais vêm da ficha técnica. Uma camada de validação bloqueia textos que inventem números fora do cadastro, citem termos proibidos ou marcas de terceiros.
+- **Tratamento de falhas de integração:** renovação automática de tokens OAuth da Shopee Open API, controle de deduplicação contra o catálogo existente e tratamento de timeouts, *rate limit* e respostas JSON fora do padrão.
+- **Logs e auditoria de decisões:** cada descarte do radar de demanda ou alerta de gargalo registra o motivo explícito no banco, facilitando o diagnóstico de causa raiz sem "caixa-preta".
+- **Segurança e isolamento:** autenticação no backend via middleware com sessão `HttpOnly`, Row Level Security (RLS) no Supabase, trava pré-commit contra vazamento de chaves/segredos e backups cifrados em repositório privado.
 
 ---
 
-## Os motores
+## Decisões de negócio automatizadas
 
-| Motor | O que faz |
-|---|---|
-| **Autorização Shopee** | Assina as chamadas da API e renova o acesso da loja sozinho. |
-| **Dados Shopee** | Guarda todo dia vendas, visualizações e preço atual de cada anúncio, a saúde da conta e os avisos da Shopee. |
-| **Demanda** | Cruza as buscas reais da Shopee com o Assistente de Vendas e sugere o que produzir. |
-| **Geração de anúncio** | Escreve título e descrição, escolhe a categoria e publica em fila, 1 por hora. |
-| **Marketing e conversão** | Calcula o custo real de cada peça (filamento, máquina, embalagem) e acompanha preço e margem. |
-| **Teste e tráfego** | Dá a cada produto novo um período de teste com Ads de orçamento fixo e decide, por regra, se escala ou arquiva. |
-| **Imagem** | Lê as fotos reais do Drive, uma pasta por produto. |
-| **Conteúdo Instagram** | Mantém a vitrine de peças sob encomenda. |
-| **Inteligência de mercado** | Lê os relatórios exportados do Seller Centre e aponta gargalos de oferta. |
-
----
-
-## Decisões que guiam o projeto
-
-**Margem mínima de 30%.** Todo preço passa por essa régua. O painel mostra em vermelho o que está abaixo dela.
-
-**A IA redige, mas não inventa fatos.** O modelo escreve o texto do anúncio, mas peso, medidas e material vêm da ficha técnica. Uma validação recusa o texto se aparecer um número que não está no cadastro, uma marca de terceiros ou uma promessa falsa (como "metal" numa peça de plástico).
-
-**Regras explícitas, sem pontuação mágica.** Cada decisão automática grava o motivo em texto: por que um termo foi descartado, por que um produto foi arquivado, por que o Ads subiu.
-
-**Nada pago sem retorno medido.** Banco no plano gratuito, IA de texto na cota gratuita com outra IA de reserva, backup no GitHub. Ads só sobem de teto quando o retorno (ROAS) está comprovado em números.
-
-**Segurança antes do backup.** Antes de cada envio para o GitHub, o sistema compara os arquivos com todas as chaves reais da VPS e cancela o envio se encontrar alguma. Os dados do banco vão criptografados (AES-256) e só as 3 cópias mais recentes ficam guardadas.
-
-**Eu só faço** Imprimir, embalar, fotografar a peça real e revisar o texto antes de publicar.
-
----
-
-## Um exemplo: por que vender em kit
-
-Na faixa de R$ 8 a R$ 79,99 a Shopee cobra **20% + R$ 4 fixos por item vendido**. Numa peça barata, a parte fixa pesa muito. Exemplo com números ilustrativos, para uma peça que custa R$ 2,00 para produzir e R$ 0,06 de embalagem:
-
-| Opção | Preço | Taxa Shopee | Custo | Lucro | Lucro por peça |
-|---|---|---|---|---|---|
-| 1 unidade | R$ 12,90 | R$ 6,58 | R$ 2,06 | R$ 4,26 | R$ 4,26 |
-| Kit com 3 | R$ 34,90 | R$ 10,98 | R$ 6,06 | R$ 17,86 | **R$ 5,95** |
-
-O kit cobra menos por peça do cliente e ainda rende 40% a mais por peça para a loja, porque a taxa fixa e a embalagem são pagas uma vez só. A tela de cadastro faz essa conta sozinha e avisa quando o kit compensa.
+- **Cálculo real por placa e máquina:** o custo considera filamento por grama, perda técnica, energia, manutenção, embalagem e custo/hora específico da impressora (A1 Mini vs. A1 Combo).
+- **Proteção contra faixas de taxa:** o sistema alerta automaticamente sobre faixas de preço com comissão desfavorável na Shopee (ex.: R$ 80,00 a R$ 104,90) e simula quando a venda em **kit** aumenta o lucro líquido por peça.
+- **Controle de custo de infraestrutura:** painel hospedado na Vercel, banco no Supabase (plano gratuito), n8n/scripts em container Docker e modelos LLM em cota controlada com fallback.
 
 ---
 
 ## Stack
 
-- **Painel:** Next.js 16, React 19, Tailwind, Recharts
-- **Motores:** Node.js (sem dependências externas) e Python
-- **Banco:** Supabase (PostgreSQL) com RLS
-- **Infra:** VPS Linux, Docker, cron, systemd
-- **IA:** Gemini (visão e texto) com Claude de reserva
-- **Integrações:** Shopee Open API v2, Google Drive API
+- **Frontend / Backend:** Next.js 16, React 19, TypeScript, Tailwind CSS, middleware de autenticação (`HttpOnly`)
+- **Automação e Integrações:** n8n (workflows/webhooks), Python, Node.js, Shopee Open API v2, Google Drive API, processamento `.xlsx`
+- **Dados:** Supabase (PostgreSQL com RLS)
+- **IA:** Google Gemini (`@google/genai`) com Claude como contingência
+- **Infraestrutura:** Docker, VPS Linux, Vercel
 
 ---
 
 ## Linha do tempo
 
-| Data | Marco |
+| Período | Evolução |
 |---|---|
-| jul/2026 | Primeira versão: autorização Shopee, banco e painel |
-| set/2026 | Leitura dos relatórios do Seller Centre e histórico por período |
-| set/2026 | Custo real por peça (fórmula da fábrica: energia, manutenção, perda de filamento) |
-| set/2026 | Motor de teste de produto com Ads de teto fixo |
-| set/2026 | Painel de lucro por anúncio e cadastro manual com simulação de kit |
-| set/2026 | SEO por IA com os termos reais do Assistente de Vendas e publicação em fila |
-| set/2026 | Backup automático do código e do banco cifrado |
+| jul/2026 | Versão inicial: autenticação Shopee Open API, banco Supabase e painel base |
+| set/2026 | Leitura de relatórios `.xlsx` do Seller Center e cálculo real por ficha técnica/máquina |
+| out–nov/2026 | Fluxos de automação, validação estrita de SEO por IA e simulador de kit/margem |
+| dez/2026 | Radar de Oportunidades (Google Suggest BR + deduplicação), autenticação backend com sessão `HttpOnly` e consolidação da vitrine |
 
 ---
 
-*Tecnoze 3D · Salvador-BA · peças em PLA e PETG feitas por impressão 3D.*
+*Tecnoze 3D · Salvador-BA*
