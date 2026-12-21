@@ -12,16 +12,22 @@ A Tecnoze 3D é uma operação enxuta em Salvador-BA com três impressoras (1 Ba
 
 ## O painel em produção
 
-*(Nas capturas, dados de clientes e valores financeiros sensíveis estão ocultos.)*
+*(Nas capturas, dados de clientes e valores financeiros sensíveis estão ocultos via Modo Privacidade.)*
 
 ### 1. Performance Meta Ads & Fundo de Funil
 Sincronização automática com a **Meta Marketing API (Graph API v21.0)** puxando orçamento diário (`daily_budget`), gasto real, impressões, alcance, frequência, CTR, CPC, CPM e conversas iniciadas. Cruzamento com o banco para exibir **Conversão WhatsApp → Venda**, **Ticket Médio**, **CAC**, **ROAS Real** e **Lucro Líquido Real** (com separação estrita entre vendas de tráfego pago e caixa orgânico).
 
+![Performance Meta Ads & Fundo de Funil](docs/img/09_meta_ads_funil.png)
+
 ### 2. Assistente IA de Stop Loss & Execução Direta na Meta API
 O painel envia automaticamente as métricas sincronizadas + conversões por criativo para o **Gemini**, que retorna a recomendação direta (**Manter**, **Escalar +25%** ou **Pausar / Trocar Criativo**). Com confirmação do operador, o sistema executa `PAUSE` ou `daily_budget +25%` direto na Graph API da Meta em 1 clique.
 
-### 3. Orçamentos Diretos & Termômetro de Margem (50%–80%)
-Gerador de orçamentos em PDF/A4 integrado aos leads qualificados, com **Termômetro Visual de Margem** comparando o preço praticado contra o custo real de produção (faixa-alvo de 50% a 80% de lucro sobre o custo) e gráfico de evolução mensal.
+![Assistente IA de Stop Loss & Escala](docs/img/10_assistente_ia_stop_loss.png)
+
+### 3. Pipeline de Leads WhatsApp (n8n + Evolution + Chatwoot)
+Triagem multimodal 24×7 que transcreve áudios, lê imagens de referência, envia fotos reais de produtos sob demanda e qualifica os leads automaticamente para o gerador de orçamentos em PDF/A4 (com **Termômetro de Margem 50%–80%**).
+
+![Pipeline de Leads WhatsApp](docs/img/11_pipeline_whatsapp_leads.png)
 
 ---
 
@@ -84,7 +90,7 @@ flowchart LR
 |---|---|
 | jul–nov/2026 | Versão inicial: automação de marketplace, cálculo real por placa/máquina e leitura `.xlsx` |
 | dez/2026 (v1) | Radar de Oportunidades, autenticação `HttpOnly` e consolidação da vitrine |
-| dez/2026 (v2) | **Pivô 100% Venda Direta:** desacoplamento de marketplace, integração Meta Marketing API (`v21.0`), funil WhatsApp 24×7 (`n8n` + Evolution + Chatwoot), Termômetro de Margem e execução direta de Stop Loss / Escala +25% |
+| dez/2026 (v2) | **Pivô 100% Venda Direta:** desacoplamento de marketplace, integração Meta Marketing API (`v21.0`), funil WhatsApp 24×7 (`n8n` + Evolution + Chatwoot), Termômetro de Margem, Modo Privacidade e execução direta de Stop Loss / Escala +25% |
 
 ---
 
